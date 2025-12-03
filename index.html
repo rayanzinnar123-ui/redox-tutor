@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Redox Tutor Bot</title>
+<style>
+body{font-family:Arial,sans-serif;background-image:url(https://cdn.dribbble.com/userupload/23104306/file/original-9badd2b007ec9784d2b56ef52a178e94.gif);background-repeat:no-repeat;background-size:cover;display:flex;justify-content:center;align-items:center;height:100vh;margin:0;}
+#box{width:500px;background:rgba(163,193,255,0.85);padding:15px;border-radius:10px;box-shadow:0 0 20px rgba(0,0,0,0.3);backdrop-filter:blur(5px);display:flex;flex-direction:column;}
+#chat{height:600px;overflow-y:auto;padding:10px;border-radius:6px;background:rgba(255,255,255,0.15);display:flex;flex-direction:column;}.msg{margin:8px 0;padding:10px 14px;border-radius:12px;max-width:80%;word-wrap:break-word;transition:all .3s ease;}
+.bot{background:linear-gradient(145deg,#2C2F63,#6C8DF5);color:white;align-self:flex-start;}
+.user{background:linear-gradient(145deg,#A3C1FF,#B893FF);text-align:right;align-self:flex-end;}
+.hint{background:rgba(255,243,205,0.9);color:#856404;border:1px solid #ffeeba;font-style:italic;align-self:flex-start;}
+input{width:95%;padding:10px;margin-top:8px;border-radius:6px;border:1px solid #6C8DF5;outline:none;}
+button{width:100%;padding:10px;margin-top:5px;cursor:pointer;border:none;border-radius:6px;background:#2C2F63;color:white;font-weight:bold;transition:.3s;}
+button:hover{background:linear-gradient(120deg,#00E5FF,#6C8DF5);transform:scale(1.05);box-shadow:0 4px 15px rgba(0,229,255,.6);}
+a{color:white;position:absolute;top:10px;left:10px;text-decoration:none;font-weight:bold;background:rgba(0,0,0,0.5);padding:8px 12px;border-radius:6px;}
+</style>
+</head>
+<body>
+<a href="index.html">Back to main</a>
+<div id="box">
+<div id="chat"></div>
+<input id="inp" placeholder="Type here..." onkeypress="if(event.key==='Enter')send()">
+<button onclick="send()">Send</button>
+</div>
+<script>
+// Acidic reactions (8 reactions)
+var acidicFull=[];
+var acidicOx=[];
+var acidicRed=[];
+
+acidicFull[0]="Fe2+ + MnO4- → Fe3+ + Mn2+";
+acidicOx[0]="Fe2+ → Fe3+ + e-";
+acidicRed[0]="MnO4- + 8H+ + 5e- → Mn2+ + 4H2O";
+
+acidicFull[1]="Cr2O7^2- + I- → Cr3+ + I2";
+acidicOx[1]="2I- → I2 + 2e-";
+acidicRed[1]="Cr2O7^2- + 14H+ + 6e- → 2Cr3+ + 7H2O";
+
+acidicFull[2]="Cu + NO3- → Cu2+ + NO";
+acidicOx[2]="Cu → Cu2+ + 2e-";
+acidicRed[2]="NO3- + 4H+ + 3e- → NO + 2H2O";
+
+acidicFull[3]="Zn + NO3- → Zn2+ + NH4+";
+acidicOx[3]="Zn → Zn2+ + 2e-";
+acidicRed[3]="NO3- + 10H+ + 8e- → NH4+ + 3H2O";
+
+acidicFull[4]="MnO4- + H2O2 → Mn2+ + O2";
+acidicOx[4]="H2O2 → O2 + 2H+ + 2e-";
+acidicRed[4]="MnO4- + 8H+ + 5e- → Mn2+ + 4H2O";
+
+acidicFull[5]="Sn2+ + IO3- → Sn4+ + I-";
+acidicOx[5]="Sn2+ → Sn4+ + 2e-";
+acidicRed[5]="IO3- + 6H+ + 6e- → I- + 3H2O";
+
+acidicFull[6]="H2S + NO3- → S + NO";
+acidicOx[6]="H2S → S + 2H+ + 2e-";
+acidicRed[6]="NO3- + 4H+ + 3e- → NO + 2H2O";
+
+acidicFull[7]="Fe2+ + Cr2O7^2- → Fe3+ + Cr3+";
+acidicOx[7]="Fe2+ → Fe3+ + e-";
+acidicRed[7]="Cr2O7^2- + 14H+ + 6e- → 2Cr3+ + 7H2O";
+
+// Basic reactions (8 reactions)
+var basicFull=[];
+var basicOx=[];
+var basicRed=[];
+
+basicFull[0]="MnO4- + SO3^2- → MnO2 + SO4^2-";
+basicOx[0]="SO3^2- + H2O → SO4^2- + 2H+ + 2e-";
+basicRed[0]="MnO4- + 2H2O + 3e- → MnO2 + 4OH-";
+
+basicFull[1]="Cr(OH)3 + ClO- → CrO4^2- + Cl-";
+basicOx[1]="Cr(OH)3 + 5OH- → CrO4^2- + 4H2O + 3e-";
+basicRed[1]="ClO- + H2O + 2e- → Cl- + 2OH-";
+
+basicFull[2]="Al + NO3- → Al(OH)4- + NH3";
+basicOx[2]="Al + 4OH- → Al(OH)4- + 3e-";
+basicRed[2]="NO3- + 6H2O + 8e- → NH3 + 9OH-";
+
+basicFull[3]="Zn + NO3- → Zn(OH)4^2- + NH3";
+basicOx[3]="Zn + 4OH- → Zn(OH)4^2- + 2e-";
+basicRed[3]="NO3- + 6H2O + 8e- → NH3 + 9OH-";
+
+basicFull[4]="Fe(OH)2 + O2 → Fe(OH)3";
+basicOx[4]="Fe(OH)2 + OH- → Fe(OH)3 + e-";
+basicRed[4]="O2 + 2H2O + 4e- → 4OH-";
+
+basicFull[5]="ClO- + CrO2- → Cl- + CrO4^2-";
+basicOx[5]="CrO2- + 4OH- → CrO4^2- + 2H2O + 2e-";
+basicRed[5]="ClO- + H2O + 2e- → Cl- + 2OH-";
+
+basicFull[6]="MnO4- + C2O4^2- → MnO2 + CO3^2-";
+basicOx[6]="C2O4^2- + 4OH- → 2CO3^2- + 2H2O + 2e-";
+basicRed[6]="MnO4- + 2H2O + 3e- → MnO2 + 4OH-";
+
+basicFull[7]="S^2- + I2 → S + I-";
+basicOx[7]="S^2- → S + 2e-";
+basicRed[7]="I2 + 2e- → 2I-";
+
+// Neutral reactions (8 reactions)
+var neutralFull=[];
+var neutralOx=[];
+var neutralRed=[];
+
+neutralFull[0]="Fe + Cu2+ → Fe2+ + Cu";
+neutralOx[0]="Fe → Fe2+ + 2e-";
+neutralRed[0]="Cu2+ + 2e- → Cu";
+
+neutralFull[1]="I2 + S2O3^2- → I- + S4O6^2-";
+neutralOx[1]="2S2O3^2- → S4O6^2- + 2e-";
+neutralRed[1]="I2 + 2e- → 2I-";
+
+neutralFull[2]="Mg + Pb2+ → Mg2+ + Pb";
+neutralOx[2]="Mg → Mg2+ + 2e-";
+neutralRed[2]="Pb2+ + 2e- → Pb";
+
+neutralFull[3]="Al + Fe3+ → Al3+ + Fe";
+neutralOx[3]="Al → Al3+ + 3e-";
+neutralRed[3]="Fe3+ + 3e- → Fe";
+
+neutralFull[4]="Cl2 + Fe2+ → Fe3+ + Cl-";
+neutralOx[4]="2Fe2+ → 2Fe3+ + 2e-";
+neutralRed[4]="Cl2 + 2e- → 2Cl-";
+
+neutralFull[5]="Sn + Pb2+ → Sn2+ + Pb";
+neutralOx[5]="Sn → Sn2+ + 2e-";
+neutralRed[5]="Pb2+ + 2e- → Pb";
+
+neutralFull[6]="Cu + Ag+ → Cu2+ + Ag";
+neutralOx[6]="Cu → Cu2+ + 2e-";
+neutralRed[6]="Ag+ + e- → Ag";
+
+neutralFull[7]="Fe + Sn2+ → Fe2+ + Sn";
+neutralOx[7]="Fe → Fe2+ + 2e-";
+neutralRed[7]="Sn2+ + 2e- → Sn";
+
+var mode="";
+var step="";
+var attempts=0;
+var reactionIndex=-1;
+
+function msg(t,c){
+if(!c)c="bot";
+var ch=document.getElementById("chat");
+var d=document.createElement("div");
+d.className="msg "+c;
+d.innerText=t;
+ch.appendChild(d);
+ch.scrollTop=ch.scrollHeight;
+}
+
+function normalize(s){
+return s.replace(/\s+/g,"").toLowerCase();
+}
+
+function askMode(){
+mode="";
+step="mode";
+msg("Choose balancing medium: acidic / basic / neutral");
+}
+
+function pickReaction(){
+var count=8;
+reactionIndex=Math.floor(Math.random()*count);
+step="ox";
+attempts=0;
+var fullReaction="";
+if(mode==="acidic"){
+fullReaction=acidicFull[reactionIndex];
+}else if(mode==="basic"){
+fullReaction=basicFull[reactionIndex];
+}else{
+fullReaction=neutralFull[reactionIndex];
+}
+msg("Balance this "+mode+" reaction:\n"+fullReaction);
+msg("Enter the oxidation half-reaction:");
+}
+
+function showHints(){
+var hints=["1. Split the reaction into oxidation and reduction.",
+"2. Balance atoms except H & O.",
+"3. Balance O using H2O.",
+"4. Balance H using "+(mode==="basic"?"H2O/OH-":"H+")+".",
+"5. Add electrons; equalize lost=gained."];
+for(var i=0;i<hints.length;i++){
+msg(hints[i],"hint");
+}
+}
+
+function check(v){
+if(v.toLowerCase()==="show hints"){
+showHints();
+return;
+}
+if(step==="mode"){
+var lower=v.toLowerCase();
+if(lower==="acidic"||lower==="basic"||lower==="neutral"){
+mode=lower;
+msg("You chose "+mode+".");
+pickReaction();
+}else{
+msg("Invalid. Choose acidic / basic / neutral");
+}
+return;
+}
+var correct="";
+if(step==="ox"){
+if(mode==="acidic"){
+correct=acidicOx[reactionIndex];
+}else if(mode==="basic"){
+correct=basicOx[reactionIndex];
+}else{
+correct=neutralOx[reactionIndex];
+}
+}else{
+if(mode==="acidic"){
+correct=acidicRed[reactionIndex];
+}else if(mode==="basic"){
+correct=basicRed[reactionIndex];
+}else{
+correct=neutralRed[reactionIndex];
+}
+}
+
+if(normalize(v)===normalize(correct)){
+msg("Correct!");
+if(step==="ox"){
+step="red";
+attempts=0;
+msg("Now enter the reduction half-reaction:");
+}else{
+var fullReaction="";
+if(mode==="acidic"){
+fullReaction=acidicFull[reactionIndex];
+}else if(mode==="basic"){
+fullReaction=basicFull[reactionIndex];
+}else{
+fullReaction=neutralFull[reactionIndex];
+}
+msg("Full balanced reaction:\n"+fullReaction);
+setTimeout(askMode,2000);
+}
+}else{
+attempts++;
+if(attempts>=3){
+msg("Incorrect. Correct answer:\n"+correct);
+if(step==="ox"){
+step="red";
+attempts=0;
+msg("Now enter the reduction half-reaction:");
+}else{
+setTimeout(askMode,2000);
+}
+}else{
+msg("Wrong! Attempt "+attempts+"/3");
+}
+}
+}
+
+function send(){
+var v=document.getElementById("inp").value.trim();
+if(!v)return;
+msg(v,"user");
+check(v);
+document.getElementById("inp").value="";
+}
+
+askMode();
+</script>
+</body>
+</html>
